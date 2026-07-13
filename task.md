@@ -1,0 +1,33 @@
+# Luxury Brick Landing Page Task List
+
+- [x] Project initialization (Next.js 14, Tailwind CSS, App Router)
+- [x] Install dependencies (`gsap`, `lenis`, `three`, `lucide-react`)
+- [x] Copy image sequence assets (725 JPGs) into public directory
+- [x] Copy anc.png to public folder
+- [x] Update layout.js with global SVG pixelation filters
+- [x] Implement globals.css fixes & Podium-style background grids
+- [x] Modify Hero.jsx to place headline on the left, white small subtext on the right ("This is the foundation of human civilization")
+- [x] Remove the border and background box styling around the Hero subtext copy
+- [x] Make the Hero 3D Brick full-screen (absolute inset-0) to completely remove clipping box borders
+- [x] Support mouse cursor X/Y translations in Brick3D.jsx to slide the brick in all directions
+- [x] Sync Brick3D.jsx rotation with window scroll offset values
+- [x] Replace anc.png image in Hero with a live 3D Three.js brick with a very rough bump-mapped texture, continuous X & Y rotation, and active mouse steering
+- [x] Scale up the 3D brick dimensions (to 4.8 x 2.4 x 1.32), pull the camera closer, and reduce vertex noise to sharpen the brick borders and corners
+- [x] Re-architect Brick3D using ExtrudeGeometry with a 2D profile to create subtle rounded corners and punch three hollow circular core cylinders through the brick center
+- [x] Integrate the identical extruded beveled 3-hole brick into the checkout pedestal scene in CtaSection.jsx by mounting `<Brick3D />` in a smaller size (w-64 h-64) and removing local WebGL setup
+- [x] Redesign CtaSection.jsx to render a Left-Right split product detailed page layout on desktop with ratings, quantity selectors, dynamic pricing, and technical checklist specs
+- [x] Unify CtaSection.jsx left and right columns by removing pop-in opacities, making them default visible immediately, and transitioning text colors from white to black in synchronous alignment with background transitions
+- [x] Remove text-white class on detailsRef to prevent Tailwind specificity from blocking the GSAP color animation to black
+- [x] Make the brick surface texture significantly rougher by increasing bumpScale to 0.55 and vertex displacement noise to 0.035 in Brick3D.jsx
+- [x] Remove all chromatic hover grids and backdrop-filter distortion lenses from the entire website by returning null from PixelationOverlay.jsx
+- [x] Remove the glitch offset texts and styling animations from the white splash screen in IntroMask.jsx
+- [x] Fix SVG console warning in IntroMask.jsx: change stroke-width to camelCase strokeWidth
+- [x] Implement a hybrid section-by-section snap scroll engine in SmoothScroll.jsx to scroll snap between all 8 sections (including #acquire) while allowing scrubbing inside long scrollytelling sequences
+- [x] Remove ComparisonSection.jsx (lifespan comparison) from layout pages, navbar triggers, and scroll snap target lists
+- [x] Append multi-card snapping coordinates to ZoomSection.jsx and TestimonialsSection.jsx so scrolling snaps step-by-step through era cards and collector reviews
+- [x] Remove the DX Ball game console entirely from the estimation section, leaving the full-width gamified Brick Quantity Calculator as the standalone centerpiece
+- [x] Add range slider controls with plus/minus click inputs, wall thickness layers toggle tabs, and dynamic live-scaling masonry bond visual wall grid to the Calculator
+- [x] Add dynamic redirects to the Calculator from Navbar links and CTA Section buttons
+- [x] Dynamically accelerate game speed over time inside GameSection.jsx (Tetris drop intervals compress based on score)
+- [x] Revamp footer block puzzle in EndSection.jsx: upon completion, transform the puzzle cards into a live Google Maps satellite view and reveal mock address, email, and phone number
+- [x] Verify build and functionality

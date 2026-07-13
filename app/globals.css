@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050505;
+  --foreground: rgba(255, 255, 255, 0.95);
+  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #050505;
+  color: rgba(255, 255, 255, 0.95);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  height: auto;
+  width: 100%;
+  cursor: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDMyIDE2Ij48cmVjdCB3aWR0aD0iMzIiIGhlaWdodD0iMTYiIGZpbGw9IiNCNTQ1MUIiIHJ4PSIxLjUiIHN0cm9rZT0iIzhDMkYwRSIgc3Ryb2tlLXdpZHRoPSIwLjc1Ii8+PGNpcmNsZSBjeD0iNi41IiBjeT0iOCIgcj0iMi41IiBmaWxsPSIjMjIyMjIyIi8+PGNpcmNsZSBjeD0iMTYiIGN5PSI4IiByPSIyLjUiIGZpbGw9IiMyMjIyMjIiLz48Y2lyY2xlIGN4PSIyNS41IiBjeT0iOCIgcj0iMi41IiBmaWxsPSIjMjIyMjIyIi8+PC9zdmc+") 0 0, auto;
+}
+
+/* Podium.global style Architectural Blueprint Grids */
+.bg-grid {
+  background-size: 80px 80px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-color: #050505;
+}
+
+.bg-grid-light {
+  background-size: 80px 80px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-color: #FFFFFF;
+}
+
+/* Hide default browser scrollbars for cinematic immersion */
+::-webkit-scrollbar {
+  display: none;
+}
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: auto;
+}
+
+/* Custom premium glows and text gradients */
+.glow-pulse {
+  animation: slow-glow 6s infinite ease-in-out;
+}
+
+@keyframes slow-glow {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1) translate(-50%, -50%);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.15) translate(-50%, -50%);
+  }
+}
+
+.text-stroke-outline {
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.08);
+  color: transparent;
+}
+
+.text-stroke-color {
+  -webkit-text-stroke: 1px currentColor;
+  color: transparent;
+}
+
+/* Pedestal spotlights */
+.spotlight {
+  background: radial-gradient(
+    circle at center,
+    rgba(232, 96, 28, 0.08) 0%,
+    rgba(181, 69, 27, 0.03) 40%,
+    rgba(5, 5, 5, 0) 70%
+  );
+}
+
+.spotlight-narrow {
+  background: radial-gradient(
+    circle at center,
+    rgba(232, 96, 28, 0.15) 0%,
+    rgba(181, 69, 27, 0.05) 30%,
+    rgba(5, 5, 5, 0) 50%
+  );
+}
+
+/* Card Pixelation Hover Distortion Glitch Effect */
+@keyframes pixel-glitch {
+  0% {
+    filter: url(#pixelate-extreme);
+  }
+  25% {
+    filter: url(#pixelate-high);
+  }
+  50% {
+    filter: url(#pixelate-med);
+  }
+  75% {
+    filter: url(#pixelate-low);
+  }
+  100% {
+    filter: none;
+  }
+}
+
+.pixelate-hover-effect {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
+  cursor: pointer;
+}
+
+.pixelate-hover-effect:hover {
+  animation: pixel-glitch 0.45s ease-out forwards;
+  transform: translateY(-8px) scale(1.02) !important;
+  box-shadow: 0 25px 60px rgba(181, 69, 27, 0.25) !important;
+}
+
+/* Lenis CSS */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis-scrolling iframe {
+  pointer-events: none;
+}

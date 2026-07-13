@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebGL Pixelated Grid Distortion Hover Effect</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #050505;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0; /* Hidden: WebGL Canvas will sample and render it instead */
+      pointer-events: none;
+    }
+
+    .hero-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    /* Cinematic Heading overlay */
+    .overlay-content {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      color: #ffffff;
+      pointer-events: none;
+      padding: 20px;
+    }
+
+    .overlay-content h1 {
+      font-size: 3.5rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      line-height: 0.95;
+      margin-bottom: 10px;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .overlay-content p {
+      font-size: 1rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.6);
+      text-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+  <!-- Three.js CDN Import -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <section class="hero" id="hero-section">
+    <!-- Video element (hidden, processed by WebGL) -->
+    <video class="hero-video" id="src-video" autoplay muted loop playsinline crossorigin="anonymous">
+      <source src="https://assets.mixkit.co/videos/preview/mixkit-abstract-laser-lights-background-loop-41851-large.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Overlay HUD UI -->
+    <div class="overlay-content">
+      <p>Cinematic WebGL Shader</p>
+      <h1>Grid Distortion</h1>
+    </div>
+  </section>
+
+  <script>
+    // --- 1. CONFIG CONSTANTS ---
+    const GRID_SIZE = 20;        // cells along shorter axis
+    const MOUSE_RADIUS = 0.22;   // cursor influence radius (0–1 scale)
+    const STRENGTH = 6.5;        // how hard cursor pushes cells
+    const RELAXATION = 0.92;     // how fast cells return to rest (0=instant, 1=never)
+    const DISPLACEMENT = 0.14;   // how far offsets shift the UV sample
+    const ABERRATION = 4.2;      // chromatic aberration multiplier
+
+    // --- 2. GLOBAL VARIABLES ---
+    const section = document.getElementById("hero-section");
+    const video = document.getElementById("src-video");
+    let width = section.clientWidth;
+    let height = section.clientHeight;
+
+    let scene, camera, renderer, material, mesh;
+    let videoTexture, dataTexture, dataArray;
+    let cols, rows;
+    let videoAspect = 16 / 9; // Fallback aspect ratio before video loads
+
+    let mouse = { x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, active: false };
+
+    // --- 3. THREE.JS INITIALIZATION ---
+    function init() {
+      // Create Orthographic Camera (flat view)
+      camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      // Create Scene
+      scene = new THREE.Scene();
+
+      // Create WebGL Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.domElement.className = "hero-canvas";
+      section.appendChild(renderer.domElement);
+
+      // Create Video Texture wrapping the HTML5 video element
+      videoTexture = new THREE.VideoTexture(video);
+      videoTexture.minFilter = THREE.LinearFilter;
+      videoTexture.magFilter = THREE.LinearFilter;
+      videoTexture.generateMipmaps = false;
+
+      // Build grid properties and data texture
+      buildDataTexture();
+
+      // Create simple flat quad plane geometry
+      const geometry = new THREE.PlaneGeometry(2, 2);
+
+      // Shader Material
+      material = new THREE.ShaderMaterial({
+        uniforms: {
+          uTexture: { value: videoTexture },
+          uGrid: { value: dataTexture },
+          uCols: { value: cols },
+          uRows: { value: rows },
+          uDisplacement: { value: DISPLACEMENT },
+          uAberration: { value: ABERRATION }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uTexture;
+          uniform sampler2D uGrid;
+          uniform float uCols;
+          uniform float uRows;
+          uniform float uDisplacement;
+          uniform float uAberration;
+          varying vec2 vUv;
+
+          void main() {
+            // Discretize UVs to read individual grid block cells
+            vec2 cellUV = floor(vUv * vec2(uCols, uRows)) / vec2(uCols, uRows);
+            
+            // Read X (Red) and Y (Green) offset offsets
+            vec4 offset = texture2D(uGrid, cellUV);
+            
+            // Calculate displacement vector
+            vec2 shift = offset.rg * uDisplacement;
+            
+            // Calculate chromatic aberration displacement multiplier
+            vec2 aberrationShift = shift * uAberration * 0.001;
+
+            // Sample Red, Green, and Blue channels at offset UVs
+            float r = texture2D(uTexture, vUv + shift + aberrationShift).r;
+            float g = texture2D(uTexture, vUv + shift).g;
+            float b = texture2D(uTexture, vUv + shift - aberrationShift).b;
+
+            gl_FragColor = vec4(r, g, b, 1.0);
+          }
+        `
+      });
+
+      mesh = new THREE.Mesh(geometry, material);
+      scene.add(mesh);
+
+      // Perform initial cover scale fitting calculation
+      updateCoverScale();
+
+      // Start render loops
+      renderer.setAnimationLoop(tick);
+    }
+
+    // --- 4. DATA TEXTURE GENERATOR ---
+    function buildDataTexture() {
+      // Calculate columns and rows from screen aspect ratio to make cells square
+      const screenAspect = width / height;
+      if (width > height) {
+        cols = Math.round(GRID_SIZE * screenAspect);
+        rows = GRID_SIZE;
+      } else {
+        cols = GRID_SIZE;
+        rows = Math.round(GRID_SIZE / screenAspect);
+      }
+
+      // Initialize Float32Array
+      dataArray = new Float32Array(cols * rows * 4);
+      dataArray.fill(0); // Zero offset initially
+
+      // Create DataTexture
+      dataTexture = new THREE.DataTexture(
+        dataArray,
+        cols,
+        rows,
+        THREE.RGBAFormat,
+        THREE.FloatType
+      );
+      dataTexture.minFilter = THREE.NearestFilter;
+      dataTexture.magFilter = THREE.NearestFilter;
+      dataTexture.needsUpdate = true;
+
+      // Update shader uniforms if material exists
+      if (material) {
+        material.uniforms.uGrid.value = dataTexture;
+        material.uniforms.uCols.value = cols;
+        material.uniforms.uRows.value = rows;
+      }
+    }
+
+    // --- 5. COVER SCALE FITTER (object-fit: cover equivalent) ---
+    function updateCoverScale() {
+      if (!mesh) return;
+
+      const screenAspect = width / height;
+      let scaleX = 2;
+      let scaleY = 2;
+
+      if (screenAspect > videoAspect) {
+        // Screen is wider than video: expand height scale
+        scaleX = 2;
+        scaleY = 2 * (screenAspect / videoAspect);
+      } else {
+        // Screen is taller than video: expand width scale
+        scaleX = 2 * (videoAspect / screenAspect);
+        scaleY = 2;
+      }
+
+      mesh.scale.set(scaleX, scaleY, 1);
+    }
+
+    // --- 6. VELOCITY AND RELAXATION PROCESSORS ---
+    function updateDataTexture() {
+      // 1. Decay cell offsets back toward zero (relaxation)
+      for (let i = 0; i < cols * rows; i++) {
+        dataArray[i * 4] *= RELAXATION;     // R (X offset)
+        dataArray[i * 4 + 1] *= RELAXATION; // G (Y offset)
+      }
+
+      // 2. Process cursor force pushing grid blocks
+      if (mouse.active) {
+        const mouseGridX = mouse.x * cols;
+        const mouseGridY = mouse.y * rows;
+
+        const maxReach = MOUSE_RADIUS * cols;
+        const reachSq = maxReach * maxReach;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cellCenterX = c + 0.5;
+            const cellCenterY = r + 0.5;
+
+            const dx = mouseGridX - cellCenterX;
+            const dy = mouseGridY - cellCenterY;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < reachSq) {
+              const dist = Math.sqrt(distSq);
+              const falloff = Math.max(0, 1.0 - dist / maxReach);
+
+              const index = (r * cols + c) * 4;
+              dataArray[index] += mouse.vx * STRENGTH * falloff;
+              dataArray[index + 1] += mouse.vy * STRENGTH * falloff;
+            }
+          }
+        }
+      }
+
+      // 3. Decay velocity registers
+      mouse.vx *= 0.9;
+      mouse.vy *= 0.9;
+
+      dataTexture.needsUpdate = true;
+    }
+
+    // --- 7. MOUSE EVENT LISTENERS ---
+    section.addEventListener("mousemove", (e) => {
+      const rect = section.getBoundingClientRect();
+      const currX = (e.clientX - rect.left) / width;
+      const currY = 1.0 - (e.clientY - rect.top) / height; // Normalized WebGL Y coordinate
+
+      if (mouse.active) {
+        // Calculate velocity vectors directly inside WebGL coordinates space
+        mouse.vx = currX - mouse.prevX;
+        mouse.vy = currY - mouse.prevY;
+      } else {
+        mouse.active = true;
+      }
+
+      mouse.x = currX;
+      mouse.y = currY;
+      mouse.prevX = currX;
+      mouse.prevY = currY;
+    });
+
+    section.addEventListener("mouseleave", () => {
+      mouse.active = false;
+      mouse.vx = 0;
+      mouse.vy = 0;
+    });
+
+    section.addEventListener("mouseenter", (e) => {
+      const rect = section.getBoundingClientRect();
+      const currX = (e.clientX - rect.left) / width;
+      const currY = 1.0 - (e.clientY - rect.top) / height;
+
+      mouse.x = currX;
+      mouse.y = currY;
+      mouse.prevX = currX;
+      mouse.prevY = currY;
+      mouse.vx = 0;
+      mouse.vy = 0;
+      mouse.active = true;
+    });
+
+    // --- 8. RESIZE AND VIDEO METADATA LISTENERS ---
+    window.addEventListener("resize", () => {
+      width = section.clientWidth;
+      height = section.clientHeight;
+
+      renderer.setSize(width, height);
+
+      // Re-initialize data texture grid ratios and adjust Plane bounds
+      buildDataTexture();
+      updateCoverScale();
+    });
+
+    // Triggered when video source metadata loads
+    video.addEventListener("loadedmetadata", () => {
+      if (video.videoWidth && video.videoHeight) {
+        videoAspect = video.videoWidth / video.videoHeight;
+        updateCoverScale();
+      }
+    });
+
+    // --- 9. RENDER TICK ---
+    function tick() {
+      updateDataTexture();
+      renderer.render(scene, camera);
+    }
+
+    // Initialize WebGL Scene
+    init();
+  </script>
+</body>
+</html>
