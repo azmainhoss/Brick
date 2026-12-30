@@ -1,4 +1,5 @@
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import PixelationOverlay from "@/components/PixelationOverlay";
@@ -70,6 +71,7 @@ export default function RootLayout({ children }) {
             </filter>
           </defs>
         </svg>
+        <Script src="/track.js" strategy="afterInteractive" />
       </body>
     </html>
   );
